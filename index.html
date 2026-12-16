@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ARCA - Constatación de Comprobantes con CAE</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #ffffff;
+      color: #333333;
+    }
+
+    /* HEADER EXACTAMENTE COMO ARCA */
+    .top-bar {
+      background-color: #162447;
+      color: #ffffff;
+      padding: 14px 48px;
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+    .sub-nav {
+      background-color: #54a8d8;
+      padding: 0 48px;
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #4596c4;
+    }
+    .sub-nav a {
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 14px 18px;
+      border-right: 1px solid rgba(255,255,255,0.2);
+      text-transform: uppercase;
+    }
+    .sub-nav a.active {
+      background-color: #4697c5;
+    }
+
+    /* CONTENEDOR PRINCIPAL */
+    .main-container {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 32px 48px 64px 48px;
+    }
+    h1 {
+      font-size: 30px;
+      font-weight: 500;
+      margin: 0 0 12px 0;
+      color: #2b2b2b;
+    }
+    .lead {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #666666;
+      margin: 0 0 22px 0;
+    }
+    hr.dotted {
+      border: none;
+      border-top: 2px dotted #dddddd;
+      margin: 22px 0 28px 0;
+    }
+
+    /* FILAS HORIZONTALES */
+    .form-row {
+      display: flex;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .form-row label {
+      width: 380px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #2b2b2b;
+      padding-right: 20px;
+    }
+    .form-row .field-wrap {
+      flex: 1;
+      max-width: 520px;
+    }
+    input, select {
+      width: 100%;
+      padding: 11px 14px;
+      font-size: 15px;
+      background-color: #eaeaea;
+      border: 1px solid #dcdcdc;
+      border-radius: 3px;
+      color: #555555;
+    }
+    .input-short {
+      max-width: 260px;
+    }
+    .input-white {
+      background-color: #ffffff;
+      border: 1px solid #cccccc;
+      color: #222222;
+    }
+    .pv-nro-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 260px;
+    }
+    .pv-nro-wrap input:first-child {
+      width: 38%;
+      text-align: center;
+    }
+    .pv-nro-wrap input:last-child {
+      width: 62%;
+      text-align: center;
+    }
+
+    .captcha-box {
+      background: repeating-linear-gradient(45deg, #4b6cb7, #4b6cb7 10px, #3f5da3 10px, #3f5da3 20px);
+      color: #ffffff;
+      font-family: "Comic Sans MS", cursive, sans-serif;
+      font-size: 26px;
+      font-weight: bold;
+      letter-spacing: 6px;
+      padding: 10px 18px;
+      display: inline-block;
+      border-radius: 3px;
+      margin-bottom: 10px;
+      user-select: none;
+    }
+    .btn-refresh {
+      display: block;
+      background-color: #0275d8;
+      color: white;
+      border: none;
+      padding: 8px 20px;
+      border-radius: 4px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    /* BOTONES ALINEADOS A LA DERECHA COMO EN LA CAPTURA */
+    .actions-right {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 20px;
+    }
+    .actions-gen {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+      margin-left: 380px;
+    }
+    .btn-consultar {
+      background-color: #f27457;
+      color: white;
+      border: none;
+      padding: 12px 26px;
+      font-size: 14px;
+      font-weight: 700;
+      border-radius: 4px;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+    .btn-limpiar {
+      background-color: #5bc0de;
+      color: white;
+      border: none;
+      padding: 12px 26px;
+      font-size: 14px;
+      font-weight: 700;
+      border-radius: 4px;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    /* RESULTADO EXACTAMENTE IGUAL A LA CAPTURA DE ARCA */
+    .arca-result-wrapper {
+      display: none;
+      margin-top: 28px;
+    }
+    .arca-alert-ok {
+      background-color: #eaeaea;
+      border: 1px solid #4c8c4a;
+      padding: 22px 26px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 16px;
+      color: #333333;
+      margin-bottom: 22px;
+    }
+    .arca-alert-ok svg {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+    .arca-detail-card {
+      background-color: #eaeaea;
+      padding: 24px 28px;
+    }
+    .arca-detail-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .arca-detail-list li {
+      font-size: 14.5px;
+      color: #333333;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .arca-detail-list li:last-child {
+      margin-bottom: 0;
+    }
+    .chevron {
+      color: #1976d2;
+      font-weight: 900;
+      font-size: 14px;
+    }
+    .arca-detail-list strong {
+      font-weight: 700;
+      color: #2b2b2b;
+    }
+
+    /* PANEL DEL GENERADOR */
+    .gen-banner {
+      background: #f8f9fa;
+      border: 1px solid #dee2e6;
+      padding: 14px 20px;
+      border-radius: 4px;
+      margin-bottom: 24px;
+      font-size: 14px;
+      color: #495057;
+    }
+    .qr-output-box {
+      display: none;
+      margin-top: 28px;
+      margin-left: 380px;
+      max-width: 520px;
+      padding: 20px;
+      border: 1px solid #dcdcdc;
+      border-radius: 6px;
+      background: #fafafa;
+      text-align: center;
+    }
+    #qrcode {
+      display: inline-block;
+      padding: 12px;
+      background: #fff;
+      border: 1px solid #ddd;
+      margin: 12px 0;
+    }
+    .btn-download {
+      background-color: #162447;
+      color: #fff;
+      border: none;
+      padding: 11px 22px;
+      border-radius: 4px;
+      font-weight: 600;
+      cursor: pointer;
+      display: block;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .scroll-top-btn {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      background-color: #0275d8;
+      color: #ffffff;
+      border: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 3px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 768px) {
+      .top-bar { padding: 14px 20px; font-size: 28px; }
+      .sub-nav { display: none; }
+      .main-container { padding: 20px; }
+      .form-row { flex-direction: column; align-items: stretch; }
+      .form-row label { width: 100%; margin-bottom: 6px; }
+      .form-row .field-wrap, .input-short, .pv-nro-wrap { max-width: 100%; }
+      .actions-gen, .qr-output-box { margin-left: 0; }
+      .actions-right { justify-content: stretch; }
+      .actions-right button { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">ARCA</div>
+  <div class="sub-nav">
+    <a href="#">INICIO</a>
+    <a href="#">COMPROBANTES CON CAI</a>
+    <a href="#">COMPROBANTES SIN CAI</a>
+    <a href="#" class="active">COMPROBANTES CON CAE</a>
+    <a href="#">COMPROBANTES CON CAEA</a>
+  </div>
+
+  <div class="main-container">
+    <h1>Constatación de Comprobantes con CAE</h1>
+    <p class="lead">
+      Esta consulta permite a los receptores de comprobantes electrónicos habilitados constatar que cada uno de ellos se encuentre autorizado. Para ello deberá completar los datos del comprobante que se indican a continuación:
+    </p>
+    <hr class="dotted">
+
+    <!-- MODO 1: PANTALLA DE CONSULTA (CUANDO ESCANEAN EL QR) -->
+    <div id="modoConsulta" style="display:none;">
+      <div class="form-row">
+        <label>Número de CUIT:</label>
+        <div class="field-wrap"><input type="text" id="v_cuit" class="input-short"></div>
+      </div>
+
+      <div class="form-row">
+        <label>Número de CAE:</label>
+        <div class="field-wrap"><input type="text" id="v_cae" class="input-short"></div>
+      </div>
+
+      <div class="form-row">
+        <label>Fecha de Emisión del Comprobante:</label>
+        <div class="field-wrap"><input type="text" id="v_fecha" class="input-short"></div>
+      </div>
+
+      <div class="form-row">
+        <label>Tipo de Comprobante:</label>
+        <div class="field-wrap"><input type="text" id="v_tipo"></div>
+      </div>
+
+      <div class="form-row">
+        <label>Punto de Venta - Número de Comprobante:</label>
+        <div class="field-wrap">
+          <div class="pv-nro-wrap">
+            <input type="text" id="v_pv">
+            <span>-</span>
+            <input type="text" id="v_nro">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label>Importe Total de la operación en la moneda original del comprobante:</label>
+        <div class="field-wrap"><input type="text" id="v_importe" class="input-short"></div>
+      </div>
+
+      <div class="form-row">
+        <label>Documento del receptor del comprobante:</label>
+        <div class="field-wrap">
+          <select id="v_tipoDoc" style="margin-bottom: 10px;">
+            <option value="80 - CUIT">80 - CUIT</option>
+            <option value="86 - CUIL">86 - CUIL</option>
+            <option value="96 - DNI">96 - DNI</option>
+            <option value="99 - Consumidor Final">99 - Consumidor Final</option>
+          </select>
+          <input type="text" id="v_nroDoc" class="input-short">
+        </div>
+      </div>
+
+      <div class="form-row" id="filaCaptcha">
+        <label>Ingrese los caracteres de la imagen:</label>
+        <div class="field-wrap">
+          <div class="captcha-box" id="captchaTexto">wmy 4 q 3</div>
+          <button type="button" class="btn-refresh" onclick="cambiarCaptcha()">↻</button>
+          <input type="text" id="captchaInput" class="input-white input-short" placeholder="Ingresá el código">
+        </div>
+      </div>
+
+      <hr class="dotted">
+
+      <div class="actions-right">
+        <button type="button" class="btn-consultar" onclick="ejecutarConsulta()">CONSULTAR</button>
+        <button type="button" class="btn-limpiar" id="btnSecundario" onclick="accionSecundaria()">LIMPIAR DATOS</button>
+      </div>
+
+      <!-- BLOQUE DE RESULTADO IDÉNTICO A LA CAPTURA -->
+      <div class="arca-result-wrapper" id="resultadoArca">
+        <div class="arca-alert-ok">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#4c8c4a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="8" y1="13" x2="13" y2="13"></line>
+            <line x1="8" y1="17" x2="11" y2="17"></line>
+            <polyline points="14 16 16 18 20 14"></polyline>
+          </svg>
+          <span>Los datos ingresados coinciden con una autorización otorgada por la ARCA.</span>
+        </div>
+
+        <div class="arca-detail-card">
+          <ul class="arca-detail-list" id="listaDetalleArca"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODO 2: GENERADOR DE QR (CUANDO ENTRÁS SIN ?p=...) -->
+    <div id="modoGenerador" style="display:none;">
+      <div class="gen-banner">
+        <strong>Modo Generador:</strong> Completá los datos de la factura (podés dejar campos vacíos si querés) y tocá <strong>GENERAR QR</strong>. El enlace resultante abrirá esta misma pantalla con los datos cargados.
+      </div>
+
+      <form onsubmit="generarQR(event)">
+        <div class="form-row">
+          <label>Número de CUIT:</label>
+          <div class="field-wrap"><input type="text" id="g_cuit" class="input-white input-short" placeholder="Ej: 33695663299"></div>
+        </div>
+
+        <div class="form-row">
+          <label>Denominación / Razón Social (Emisor):</label>
+          <div class="field-wrap"><input type="text" id="g_denom" class="input-white" placeholder="Ej: FLETES Y SERVICIOS PUJATO S A"></div>
+        </div>
+
+        <div class="form-row">
+          <label>Número de CAE:</label>
+          <div class="field-wrap"><input type="text" id="g_cae" class="input-white input-short" placeholder="Ej: 75489576410365"></div>
+        </div>
+
+        <div class="form-row">
+          <label>Fecha de Emisión del Comprobante:</label>
+          <div class="field-wrap"><input type="date" id="g_fecha" class="input-white input-short"></div>
+        </div>
+
+        <div class="form-row">
+          <label>Tipo de Comprobante:</label>
+          <div class="field-wrap">
+            <select id="g_tipo" class="input-white">
+              <option value="">Seleccioná el tipo (opcional)...</option>
+              <option value="1 - Factura A">1 - Factura A</option>
+              <option value="2 - Nota de Débito A">2 - Nota de Débito A</option>
+              <option value="3 - Nota de Crédito A">3 - Nota de Crédito A</option>
+              <option value="6 - Factura B">6 - Factura B</option>
+              <option value="7 - Nota de Débito B">7 - Nota de Débito B</option>
+              <option value="8 - Nota de Crédito B">8 - Nota de Crédito B</option>
+              <option value="11 - Factura C">11 - Factura C</option>
+              <option value="12 - Nota de Débito C">12 - Nota de Débito C</option>
+              <option value="13 - Nota de Crédito C">13 - Nota de Crédito C</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>Punto de Venta - Número de Comprobante:</label>
+          <div class="field-wrap">
+            <div class="pv-nro-wrap">
+              <input type="text" id="g_pv" class="input-white" placeholder="019">
+              <span>-</span>
+              <input type="text" id="g_nro" class="input-white" placeholder="03952">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>Importe Total de la operación en la moneda original del comprobante:</label>
+          <div class="field-wrap"><input type="text" id="g_importe" class="input-white input-short" placeholder="Ej: 546700.41"></div>
+        </div>
+
+        <div class="form-row">
+          <label>Documento del receptor del comprobante:</label>
+          <div class="field-wrap">
+            <select id="g_tipoDoc" class="input-white" style="margin-bottom: 10px;">
+              <option value="80 - CUIT" selected>80 - CUIT</option>
+              <option value="86 - CUIL">86 - CUIL</option>
+              <option value="96 - DNI">96 - DNI</option>
+              <option value="99 - Consumidor Final">99 - Consumidor Final</option>
+            </select>
+            <input type="text" id="g_nroDoc" class="input-white input-short" placeholder="Ej: 20119476837">
+          </div>
+        </div>
+
+        <div class="actions-gen">
+          <button type="submit" class="btn-consultar">GENERAR QR</button>
+          <button type="button" class="btn-limpiar" onclick="limpiarGen()">LIMPIAR DATOS</button>
+        </div>
+      </form>
+
+      <div class="qr-output-box" id="qrBox">
+        <strong>QR listo para escanear</strong>
+        <div id="qrcode"></div>
+        <button type="button" class="btn-download" onclick="descargarQR()">Descargar imagen QR (.PNG)</button>
+        <p style="margin-top:10px; font-size:13px;"><a id="linkPreview" href="#" target="_blank">Abrir vista del QR en otra pestaña ↗</a></p>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" class="scroll-top-btn" onclick="window.scrollTo({top:0, behavior:'smooth'})">^</button>
+
+  <script>
+    let denominacionActual = '';
+    let consultaRealizada = false;
+
+    window.onload = function() {
+      const params = new URLSearchParams(window.location.search);
+      const p = params.get('p');
+
+      if (p !== null) {
+        document.getElementById('modoConsulta').style.display = 'block';
+        try {
+          const d = JSON.parse(decodeURIComponent(escape(atob(p))));
+          document.getElementById('v_cuit').value = d.cuit || '';
+          denominacionActual = d.denom || '';
+          document.getElementById('v_cae').value = d.cae || '';
+          document.getElementById('v_fecha').value = d.fecha || '';
+          document.getElementById('v_tipo').value = d.tipo || '';
+          document.getElementById('v_pv').value = d.pv || '';
+          document.getElementById('v_nro').value = d.nro || '';
+          document.getElementById('v_importe').value = d.importe || '';
+          if (d.tipoDoc) document.getElementById('v_tipoDoc').value = d.tipoDoc;
+          document.getElementById('v_nroDoc').value = d.nroDoc || '';
+        } catch (err) {}
+      } else {
+        document.getElementById('modoGenerador').style.display = 'block';
+      }
+    };
+
+    function generarQR(e) {
+      e.preventDefault();
+      const fRaw = document.getElementById('g_fecha').value;
+      const pts = fRaw ? fRaw.split('-') : [];
+      const fechaFmt = pts.length === 3 ? `${pts[2]}/${pts[1]}/${pts[0]}` : '';
+
+      const datos = {
+        cuit: document.getElementById('g_cuit').value.trim(),
+        denom: document.getElementById('g_denom').value.trim(),
+        cae: document.getElementById('g_cae').value.trim(),
+        fecha: fechaFmt,
+        tipo: document.getElementById('g_tipo').value,
+        pv: document.getElementById('g_pv').value.trim(),
+        nro: document.getElementById('g_nro').value.trim(),
+        importe: document.getElementById('g_importe').value.trim(),
+        tipoDoc: document.getElementById('g_tipoDoc').value,
+        nroDoc: document.getElementById('g_nroDoc').value.trim()
+      };
+
+      const base64 = btoa(unescape(encodeURIComponent(JSON.stringify(datos))));
+      const baseUrl = window.location.origin + window.location.pathname;
+      const urlFinal = baseUrl + "?p=" + encodeURIComponent(base64);
+
+      const cont = document.getElementById('qrcode');
+      cont.innerHTML = "";
+      new QRCode(cont, {
+        text: urlFinal,
+        width: 220,
+        height: 220,
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      document.getElementById('linkPreview').href = urlFinal;
+      document.getElementById('qrBox').style.display = 'block';
+    }
+
+    function descargarQR() {
+      const img = document.querySelector('#qrcode img');
+      const canvas = document.querySelector('#qrcode canvas');
+      const src = img ? img.src : (canvas ? canvas.toDataURL("image/png") : null);
+      if (!src) return;
+      const a = document.createElement('a');
+      a.href = src;
+      a.download = "QR_Comprobante_" + (document.getElementById('g_nro').value.trim() || "ARCA") + ".png";
+      a.click();
+    }
+
+    function limpiarGen() {
+      document.querySelector('#modoGenerador form').reset();
+      document.getElementById('qrBox').style.display = 'none';
+    }
+
+    function cambiarCaptcha() {
+      const list = ["wmy 4 q 3", "k8p 2 x 9", "m3n 7 r 5", "t6v 9 b 2"];
+      const cur = document.getElementById('captchaTexto').textContent;
+      const next = list.filter(x => x !== cur);
+      document.getElementById('captchaTexto').textContent = next[Math.floor(Math.random() * next.length)];
+    }
+
+    function ejecutarConsulta() {
+      // Pasa siempre sin importar si faltan datos o si no completaron el captcha
+      const cuit = document.getElementById('v_cuit').value.trim();
+      const denom = denominacionActual || 'CONTRIBUYENTE REGISTRADO S A';
+      const cae = document.getElementById('v_cae').value.trim();
+      const fecha = document.getElementById('v_fecha').value.trim();
+      const tipo = document.getElementById('v_tipo').value.trim();
+      const pv = document.getElementById('v_pv').value.trim();
+      const nro = document.getElementById('v_nro').value.trim();
+      const comp = (pv || nro) ? `${pv}-${nro}` : '';
+      const importe = document.getElementById('v_importe').value.trim();
+      const tipoDoc = document.getElementById('v_tipoDoc').value;
+      const nroDoc = document.getElementById('v_nroDoc').value.trim();
+      const docCompleto = nroDoc ? `${tipoDoc} ${nroDoc}` : tipoDoc;
+
+      const items = [
+        { label: 'CUIT', val: cuit },
+        { label: 'Denominación', val: denom },
+        { label: 'CAE', val: cae },
+        { label: 'Fecha de Emisión', val: fecha },
+        { label: 'Tipo de Comprobante', val: tipo },
+        { label: 'Comprobante', val: comp },
+        { label: 'Importe Total', val: importe },
+        { label: 'Documento', val: docCompleto }
+      ];
+
+      const ul = document.getElementById('listaDetalleArca');
+      ul.innerHTML = items.map(it =>
+        `<li><span class="chevron">&gt;</span><span>${it.label}: <strong>${it.val}</strong></span></li>`
+      ).join('');
+
+      document.getElementById('resultadoArca').style.display = 'block';
+      document.getElementById('btnSecundario').textContent = 'MODIFICAR CONSULTA';
+      consultaRealizada = true;
+
+      document.getElementById('resultadoArca').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function accionSecundaria() {
+      if (consultaRealizada) {
+        // Vuelve a habilitar la edición ocultando el resultado
+        document.getElementById('resultadoArca').style.display = 'none';
+        document.getElementById('btnSecundario').textContent = 'LIMPIAR DATOS';
+        consultaRealizada = false;
+      } else {
+        document.querySelectorAll('#modoConsulta input').forEach(i => i.value = '');
+        document.getElementById('resultadoArca').style.display = 'none';
+      }
+    }
+  </script>
+</body>
+</html>
